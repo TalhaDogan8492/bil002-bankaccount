@@ -18,7 +18,7 @@ Bu çalışmada kasıtlı hatalar içeren BankAccount API'si `src/main` koduna d
 | Cucumber senaryosu (örnek satırları dahil) | 71 (7 feature + şablondaki örnek) |
 | Toplam | 257 test: 196 geçiyor, 61 `@hata` testi hatayı yakalıyor (kırmızı) |
 | Postman | 41 istek, 8 klasör |
-| JMeter | 4 thread grubu, yerelde 16.572 istek |
+| JMeter | 4 thread grubu; yerelde 16.572, canlı serviste 11.598 istek |
 | Service dal kapsamı (JaCoCo) | %100 (52/52) |
 | Bulunan hata | **16** (H-01 … H-16): 4 Kritik, 6 Yüksek, 5 Orta, 1 Düşük |
 
@@ -453,8 +453,36 @@ Hesap sayisi: 61, ayni numarali hesap: 0
 
 ### 7.2 Canlı servis
 
-<!-- .\performans\calistir.ps1 -Hedef canli sonrası performans/sonuclar/canli/ozet.md ve tutarlilik.txt buraya -->
-_Canlı servis koşusu eklenecek._
+Aynı plan, aynı parametrelerle `https://lab.mykucukkara.com/s/<TOKEN>` adresindeki izole örneğe
+karşı çalıştırıldı (`.\performans\calistir.ps1 -Hedef canli`, 8 Aralık 2026 16:52). Token sonuç
+dosyalarına yazılmadı; JTL'de URL sütunu kapalı.
+
+| Senaryo | Kullanıcı Sayısı | Ort. Yanıt Süresi (ms) | 90p (ms) | Throughput (istek/sn) | Hata % |
+|---------|------------------|------------------------|----------|-----------------------|--------|
+| 1 - Para yatırma (10 TL) | 50 | 118.9 | 138 | 72.0 | 0,00 |
+| 1 - Bakiye sorgulama | 50 | 117.3 | 137 | 72.1 | 0,00 |
+| 2 - Aynı hesaba eşzamanlı yatırma | 50 (× 20) | 165.8 | 212 | 210.5 | 0,00 |
+| 3 - Eşzamanlı transfer (A→B + B→A) | 50 (× 20) | 171.5 | 230 | 238.3 | 0,00 |
+
+Toplam 11.598 istek, 76 sn, ortalama 153 istek/sn, en kısa yanıt 69 ms, en uzun 520 ms. HTTP
+düzeyinde hata oranı yine %0. Ayrıntı: `performans/sonuclar/canli/ozet.md`, HTML pano:
+`performans/sonuclar/canli/rapor/index.html`.
+
+![JMeter canlı pano](img/jmeter-canli-pano.png)
+
+Tutarlılık kontrolü (`performans/sonuclar/canli/tutarlilik.txt`):
+
+```
+S2 ortak hesap (1000 basarili x 1 TL)    gercek=314.0        beklenen=1000         TUTARSIZ
+S3 hesap A (A->B 1000, B->A 1000)        gercek=9970.0       beklenen=10000        TUTARSIZ
+S3 hesap B                               gercek=10082.0      beklenen=10000        TUTARSIZ
+S3 A + B toplami (para korunumu)         gercek=20052.0      beklenen=20000        TUTARSIZ
+Hesap sayisi: 106, ayni numarali hesap: 0
+```
+
+Not: Canlı örnekte ilk deneme, JMeter yanlış Java sürümüyle (25) açıldığı için tutarlılık adımında
+durdu; o denemenin hesapları da örnekte kaldığından hesap sayısı 106'dır. Betik artık JDK 17–21
+seçiyor.
 
 ### 7.3 Yorum
 
@@ -462,17 +490,25 @@ _Canlı servis koşusu eklenecek._
   istek zaman aşımına uğramadı. Eşzamanlı senaryolarda (2, 3) süreler 5–6 kat artıyor: 50 isteğin aynı
   anda gelmesi bağlantı havuzunda ve H2'de kısa kuyruklar oluşturuyor, ama 90p yine 20 ms'nin altında.
   Ölçülen throughput (2.300 istek/sn) senaryo 2'de istekler aynı anda bırakıldığı için anlık değerdir.
-- **Eşzamanlılık bir hataya yol açtı (H-16, Kritik):** Tüm istekler `200 OK` döndüğü hâlde
-  - aynı hesaba 1.000 başarılı 1 TL yatırmanın sonunda bakiye **176 TL** (beklenen 1.000 TL): yatırmaların
-    %82'si kayboldu;
-  - transferlerden sonra A+B toplamı **20.082 TL** (beklenen 20.000 TL): sistem **yoktan 82 TL para
-    yarattı**; A ve B ayrı ayrı da tutarsız.
+- **Canlı serviste de darboğaz yok, süreyi ağ belirliyor:** Ortalama ~120 ms, ama en kısa yanıt bile
+  69–95 ms; yani sürenin neredeyse tamamı ağ gidiş-dönüşü ve ters vekil (proxy). Yerel ile fark
+  (~115 ms) tüm isteklerde sabit; yük arttıkça büyümüyor. Eşzamanlı senaryolarda ortalama 166–176 ms,
+  90p ≤ 230 ms, maksimum 520 ms: 50 eşzamanlı istekte hafif kuyruklanma var ama zaman aşımı veya hata
+  yok. Throughput'un yerelden düşük olması (S1'de 72 / 114 istek/sn) sunucu kapasitesinden değil,
+  her kullanıcının bir sonraki isteği yanıtı bekleyerek göndermesinden (kapalı döngü) kaynaklanıyor.
+- **Eşzamanlılık bir hataya yol açtı (H-16, Kritik), yerelde ve canlıda:** Tüm istekler `200 OK` döndüğü hâlde
+  - aynı hesaba 1.000 başarılı 1 TL yatırmanın sonunda bakiye yerelde **176 TL**, canlıda **314 TL**
+    (beklenen 1.000 TL): yatırmaların %82'si / %69'u kayboldu;
+  - transferlerden sonra A+B toplamı yerelde **20.082 TL**, canlıda **20.052 TL** (beklenen 20.000 TL):
+    sistem **yoktan para yarattı**; A ve B ayrı ayrı da tutarsız.
+  Canlıda kayıp oranının biraz düşük olması, ağ gecikmesinin istekleri zamana yaymasıyla açıklanabilir;
+  hata ortamdan bağımsız olarak tekrarlanabiliyor.
   Neden: `deposit`/`transfer` bakiyeyi okuyup Java'da değiştirip geri yazıyor; `@Transactional`
   READ_COMMITTED yalıtımda iki işlem aynı eski bakiyeyi okuyabiliyor ve sonra yazan, öncekinin
   güncellemesini eziyor (kayıp güncelleme). `Account` varlığında `@Version` (iyimser kilit) ya da
   `PESSIMISTIC_WRITE` kilidi yok. Senaryo 1'de her kullanıcı kendi hesabını kullandığı için aynı
   sorun görünmedi (0 tutarsız bakiye): hata yalnızca **paylaşılan** hesaplarda ortaya çıkıyor.
-- **Benzersiz numara (R-1.5):** 61 hesap eşzamanlı açıldı, tekrar eden numara yok. Rastgele üreteçte
+- **Benzersiz numara (R-1.5):** Yerelde 61, canlıda 106 hesap açıldı, tekrar eden numara yok. Rastgele üreteçte
   benzersizlik kontrolü yine de eksik (H-12); bu ölçekte çakışma olasılığı ihmal edilebilir.
 - Bu hata kara kutu, beyaz kutu, BDD ve MockMvc testlerinde **görünmedi**, çünkü hepsi istekleri
   sırayla gönderir. Yalnızca eşzamanlı yük testi ortaya çıkardı.
@@ -727,7 +763,7 @@ günden sonra limite kalıcı olarak takıldığı için Yüksek verildi.
 | Gereksinim | R-2.5, R-4.6, G-5 |
 | Yeniden üretme | JMeter: 50 kullanıcı aynı anda aynı hesaba 20'şer kez 1 TL yatırır; 50 kullanıcı aynı anda A↔B 1 TL transfer yapar (`performans/calistir.ps1`) |
 | Beklenen | Ortak hesap 1.000 TL; A+B = 20.000 TL |
-| Gerçekleşen | Tüm istekler 200 döndü ama ortak hesap 176 TL; A+B = 20.082 TL |
+| Gerçekleşen | Tüm istekler 200 döndü ama ortak hesap yerelde 176 TL, canlıda 314 TL; A+B yerelde 20.082 TL, canlıda 20.052 TL |
 | Kök neden | Bakiye oku-değiştir-yaz deseni (`AccountService.java:85, 101, 121-126`); `Account`'ta `@Version` veya satır kilidi yok |
 | Yakalayan test | JMeter: `performans/bankaccount-yuk-testi.jmx`, thread grupları "2 - Ayni hesaba eszamanli yatirma", "3 - Ayni iki hesap arasi eszamanli transfer" ve tearDown "Bakiye tutarliligi (kayip guncelleme kontrolu)" |
 | Teknik | Performans (yalnızca) |
