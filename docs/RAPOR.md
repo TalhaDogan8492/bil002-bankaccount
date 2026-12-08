@@ -405,8 +405,31 @@ token depoya konmadı). Hatayı yakalaması beklenen istekler `[H-xx]` önekiyle
 farklı dönen 8 isteğin hepsi `[H-xx]` önekli: H-15, H-08, H-01, H-04, H-07, H-03, H-05, H-06. H-10
 isteği 200 döndüğü için kod eşleşir ama bakiye `pm.test`'i kırmızıdır.
 
-**Canlı servis:** <!-- Collection Runner ekran görüntüsü: docs/img/postman-canli.png -->
-_Canlı servis koşusu eklenecek._
+**Canlı servis:** Koleksiyon `BIL002-Canli` ortamıyla Collection Runner'da tek iterasyonla çalıştırıldı
+(41 istek, 125 `pm.test`, süre 9,75 sn, ortalama yanıt 147 ms, hata/çökme 0). 125 testin 110'u geçti,
+15'i kırmızı. Kırmızı testler 10 istekte:
+
+| İstek | Canlıda dönen | Açıklama |
+|---|---|---|
+| `[H-15] API-09` | 200, boş gövde | 404 beklenir (3 test) |
+| `[H-08] API-06` | 200 | Negatif başlangıç bakiyesi kabul edildi |
+| `[H-01] API-13` | 200 | 0 TL yatırma kabul edildi |
+| `[H-04] API-44` | 200 | Aynı hesaba transfer kabul edildi |
+| `[H-10] API-34` | 200, bakiye 1002 | 1002,50 beklenir; kuruş kesildi |
+| `[H-07] API-26` | 200 | Dondurulmuş hesap yeniden donduruldu |
+| `[H-03] API-22` | 200 | Dondurulmuş hesaptan çekim yapıldı |
+| `[H-05] API-45` | 200 | Dondurulmuş alıcıya transfer yapıldı |
+| `[H-06] API-31` | 200 | Bakiyeli hesap kapatıldı |
+| `API-37` Hesap özeti (TDD) | 404 (4 test) | Uç nokta canlı serviste yok |
+
+Dokuz `[H-xx]` isteği yerel koşudaki sonucun aynısını verdi; hatalar canlı serviste de mevcut.
+`API-37` farklıdır: `GET /api/accounts/{no}/summary` bu projede TDD ile eklenen yeni özelliktir
+(Bölüm 4). Canlı servis değiştirilmemiş kodu çalıştırdığı için bu uç nokta orada yoktur ve 404
+döner. Yani bu kırmızı sonuç bir hata değil, beklenen bir farktır. Diğer 31 isteğin tüm testleri geçti.
+
+![Postman Collection Runner – canlı servis](img/postman-canli.png)
+
+_Görüntü Grid görünümünden alındı; istek adresleri (ve içindeki token) görünmez._
 
 ---
 
