@@ -297,10 +297,10 @@ koşullardır; test bu durumda kuralın beklediği davranışı doğrular ve kı
   `AccountService.getSummary` (hesap yoksa `AccountNotFoundException` → 404). Controller tek satıra
   indi. Testler değişmeden yeşil kaldı; Checkstyle temiz.
 - **İlgili commit'ler:**
-  - Red: [`62bd04a`](https://github.com/TalhaDogan8492/bil002-bankaccount/commit/62bd04a) `test(red): hesap ozeti icin basarisiz test`
-  - Green: [`5490b60`](https://github.com/TalhaDogan8492/bil002-bankaccount/commit/5490b60) `feat(green): hesap ozeti endpoint'i`
-  - Refactor: [`51999c9`](https://github.com/TalhaDogan8492/bil002-bankaccount/commit/51999c9) `refactor: ozet hesaplamasini TransactionService'e tasi`
-  - Sonrasında: `1cbd984` (FAILED dalı için beyaz kutu testi), `587dca4` (özellik için BDD senaryoları),
+  - Red: [`08720d3`](https://github.com/TalhaDogan8492/bil002-bankaccount/commit/08720d3) `test(red): hesap ozeti icin basarisiz test`
+  - Green: [`4b5428a`](https://github.com/TalhaDogan8492/bil002-bankaccount/commit/4b5428a) `feat(green): hesap ozeti endpoint'i`
+  - Refactor: [`3d0d70c`](https://github.com/TalhaDogan8492/bil002-bankaccount/commit/3d0d70c) `refactor: ozet hesaplamasini TransactionService'e tasi`
+  - Sonrasında: `31daedb` (FAILED dalı için beyaz kutu testi), `e2d4e4a` (özellik için BDD senaryoları),
     API-37 (entegrasyon) ve Postman isteği.
 
 `src/main` altında bu özellik dışında hiçbir değişiklik yapılmadı; kasıtlı hatalar düzeltilmedi.
