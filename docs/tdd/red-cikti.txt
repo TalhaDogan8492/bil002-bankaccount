@@ -1,0 +1,23 @@
+﻿[ERROR] Tests run: 5, Failures: 4, Errors: 0, Skipped: 0, Time elapsed: 7.896 s <<< FAILURE! -- in tr.edu.sakarya.bil002.tdd.HesapOzetiTest
+[ERROR] tr.edu.sakarya.bil002.tdd.HesapOzetiTest.ozet_transferVeFaizToplamlaraGirmez -- Time elapsed: 0.940 s <<< FAILURE!
+java.lang.AssertionError: Status expected:<200> but was:<404>
+	at org.springframework.test.util.AssertionErrors.fail(AssertionErrors.java:59)
+	at org.springframework.test.util.AssertionErrors.assertEquals(AssertionErrors.java:122)
+[ERROR] tr.edu.sakarya.bil002.tdd.HesapOzetiTest.ozet_yatirmaVeCekmeToplamlari -- Time elapsed: 0.037 s <<< FAILURE!
+java.lang.AssertionError: Status expected:<200> but was:<404>
+	at org.springframework.test.util.AssertionErrors.fail(AssertionErrors.java:59)
+	at org.springframework.test.util.AssertionErrors.assertEquals(AssertionErrors.java:122)
+[ERROR] tr.edu.sakarya.bil002.tdd.HesapOzetiTest.ozet_dondurulmusHesap_sorgulanabilir -- Time elapsed: 0.016 s <<< FAILURE!
+java.lang.AssertionError: Status expected:<200> but was:<404>
+	at org.springframework.test.util.AssertionErrors.fail(AssertionErrors.java:59)
+	at org.springframework.test.util.AssertionErrors.assertEquals(AssertionErrors.java:122)
+[ERROR] tr.edu.sakarya.bil002.tdd.HesapOzetiTest.ozet_islemYok_sifirlar -- Time elapsed: 0.008 s <<< FAILURE!
+java.lang.AssertionError: Status expected:<200> but was:<404>
+	at org.springframework.test.util.AssertionErrors.fail(AssertionErrors.java:59)
+	at org.springframework.test.util.AssertionErrors.assertEquals(AssertionErrors.java:122)
+[ERROR]   HesapOzetiTest.ozet_dondurulmusHesap_sorgulanabilir:94 Status expected:<200> but was:<404>
+[ERROR]   HesapOzetiTest.ozet_islemYok_sifirlar:64 Status expected:<200> but was:<404>
+[ERROR]   HesapOzetiTest.ozet_transferVeFaizToplamlaraGirmez:80 Status expected:<200> but was:<404>
+[ERROR]   HesapOzetiTest.ozet_yatirmaVeCekmeToplamlari:51 Status expected:<200> but was:<404>
+[ERROR] Tests run: 5, Failures: 4, Errors: 0, Skipped: 0
+[INFO] BUILD FAILURE
