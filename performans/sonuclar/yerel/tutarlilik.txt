@@ -1,0 +1,5 @@
+S2 ortak hesap (1000 basarili x 1 TL)    gercek=176.0        beklenen=1000         TUTARSIZ
+S3 hesap A (A->B 1000, B->A 1000)        gercek=10034.0      beklenen=10000        TUTARSIZ
+S3 hesap B                               gercek=10048.0      beklenen=10000        TUTARSIZ
+S3 A + B toplami (para korunumu)         gercek=20082.0      beklenen=20000        TUTARSIZ
+Hesap sayisi: 61, ayni numarali hesap: 0
