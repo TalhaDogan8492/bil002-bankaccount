@@ -40,7 +40,22 @@ if ($JMeterHome) {
     if (-not $komut) { throw 'JMeter bulunamadi: JMETER_HOME ortam degiskenini ayarlayin veya -JMeterHome verin.' }
     $jmeter = $komut.Source
 }
-if ($env:JAVA_HOME) { $env:Path = (Join-Path $env:JAVA_HOME 'bin') + ';' + $env:Path }
+# JMeter 5.6.3'un Groovy 3 surumu Java 22+ sinif dosyalarini okuyamaz: 17-21 arasi bir JDK secilir.
+function Get-JavaSurum([string]$jdk) {
+    $java = Join-Path $jdk 'bin\java.exe'
+    if (-not (Test-Path $java)) { return 0 }
+    $ErrorActionPreference = 'Continue'   # java -version stderr'e yazar
+    $satir = (& $java -version 2>&1 | Select-Object -First 1).ToString()
+    if ($satir -match '"(\d+)') { return [int]$Matches[1] } else { return 0 }
+}
+$adaylar = @($env:JAVA_HOME,
+    [Environment]::GetEnvironmentVariable('JAVA_HOME', 'Machine'),
+    [Environment]::GetEnvironmentVariable('JAVA_HOME', 'User')) | Where-Object { $_ }
+$jdk = $adaylar | Where-Object { $s = Get-JavaSurum $_; $s -ge 17 -and $s -le 21 } | Select-Object -First 1
+if (-not $jdk) { throw 'JMeter icin JDK 17-21 bulunamadi: JAVA_HOME bu araliktaki bir JDK''yi gostermeli.' }
+$env:JAVA_HOME = $jdk
+$env:Path = (Join-Path $jdk 'bin') + ';' + $env:Path
+Write-Host "Java: $jdk"
 
 $token = $null
 if ($Hedef -eq 'canli') {
