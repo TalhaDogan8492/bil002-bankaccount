@@ -1,7 +1,7 @@
 # BIL 002 Dönem Projesi Test Raporu
 
-**Öğrenci Adı:** <!-- Ad Soyad -->
-**Öğrenci No:** <!-- Numara -->
+**Öğrenci Adı:** Muhammed Talha Doğan
+**Öğrenci No:** 24010903090
 **Tarih:** 8 Aralık 2026
 **Repo URL:** https://github.com/TalhaDogan8492/bil002-bankaccount
 
