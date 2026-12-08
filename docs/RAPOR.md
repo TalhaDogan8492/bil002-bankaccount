@@ -3,7 +3,8 @@
 **Öğrenci Adı:** Muhammed Talha Doğan
 **Öğrenci No:** 24010903090
 **Tarih:** 8 Aralık 2026
-**Repo URL:** https://github.com/TalhaDogan8492/bil002-bankaccount
+**Kısım 1 Repo URL (BankAccount):** https://github.com/TalhaDogan8492/bil002-bankaccount
+**Kısım 2 Repo URL (Selenium + Cucumber):** https://github.com/TalhaDogan8492/bil002-selenium-cucumber
 
 ---
 
@@ -848,3 +849,89 @@ günden sonra limite kalıcı olarak takıldığı için Yüksek verildi.
   `double` toleransı (G-2) kuruş hatalarını gizleyebilir.
 - BDD senaryolarını kara kutu testlerinden önce, gereksinimlerden doğrudan yazardık; böylece aynı
   kurallar iki kez tasarlanmazdı.
+
+---
+
+# KISIM 2 — Selenium + Cucumber (Web Otomasyonu)
+
+Repo: https://github.com/TalhaDogan8492/bil002-selenium-cucumber (Java 17, Maven, Selenium 4.49,
+Cucumber-JVM 7.18.1, JUnit 5). Senaryolar Türkçe Gherkin ile yazıldı (`# language: tr`).
+
+## K2.1 Seçilen Uygulama
+
+- **Site / uygulama:** Swag Labs — https://www.saucedemo.com
+- **Neden seçildi:** Otomasyon pratiği için yayımlanmış, herkese açık ve kararlı bir demo mağaza.
+  Giriş, katalog, sepet ve üç adımlı ödeme sayfaları birbirine bağlı; bu yüzden tek bir alışveriş
+  akışı uçtan uca sınanabiliyor. Öğelerde `data-test` öznitelikleri olduğu için locator'lar görünüm
+  değişikliklerine dayanıklı. CAPTCHA, 2FA ve gerçek ödeme yok. Yalnızca sitenin giriş sayfasında
+  yayımladığı demo kullanıcıları kullanıldı.
+- **Test edilen akışlar:** Giriş/çıkış ve oturum koruması; katalog sıralama ve ürün detayı; sepete
+  ekleme/çıkarma; teslimat formu, tutar hesabı ve sipariş tamamlama. Toplam 7 farklı sayfa test edildi.
+
+## K2.2 Senaryo Tablosu
+
+| Feature Dosyası | Senaryo Sayısı | Pozitif/Negatif | Scenario Outline? | Kısa Açıklama |
+|---|---|---|---|---|
+| `giris.feature` | 3 (6 koşu) | 2 pozitif, 1 negatif | ✔ (4 örnek) | Geçerli giriş ve 6 ürünlük katalog; kilitli kullanıcı, büyük/küçük harf farklı şifre, boş şifre, boş kullanıcı adı; çıkıştan sonra `inventory.html` adresine doğrudan gidilince erişimin engellenmesi |
+| `urun_katalogu.feature` | 2 (5 koşu) | pozitif | ✔ (4 örnek) | Ad A→Z / Z→A ve fiyat artan/azalan sıralamanın gerçekten sıralı listelemesi; katalogda not edilen fiyatın detay sayfasındakiyle aynı olması |
+| `sepet.feature` | 4 | pozitif | — | 3 ürün ekleme ve rozet; ürün çıkarma; son ürün çıkınca rozetin kaybolması ve boş sepet; sepete gidip alışverişe dönünce sepetin korunması |
+| `odeme.feature` | 3 (5 koşu) | 2 pozitif, 1 negatif | ✔ (3 örnek) | Sipariş tamamlama ve tutar kontrolü (ara toplam = satır fiyatları toplamı, genel toplam = ara toplam + vergi); ad / soyad / posta kodu eksikken devam edilememesi; ödeme iptalinde ürünlerin sepette kalması |
+| **Toplam** | **12 senaryo, 20 koşu** | 10 pozitif, 2 negatif senaryo | **3 Outline, 11 örnek** | 94 adım |
+
+## K2.3 Page Object Model Yapısı
+
+Locator'lar yalnızca `pages/` paketinde bulunur. Adım sınıflarında (`stepdefs/`) `By`,
+`findElement` veya CSS/XPath ifadesi yoktur; adımlar yalnızca sayfa metotlarını çağırır. Sürücü ve
+senaryo verisi, PicoContainer ile senaryo başına oluşturulan `TestBaglami` nesnesiyle adım
+sınıfları arasında paylaşılır.
+
+| Page Sınıfı | Sorumluluğu (hangi sayfa/eleman) |
+|---|---|
+| `TemelSayfa` | Ortak taban: `WebDriverWait` yardımcıları (görünür, tıklanabilir, adres bekleme), fiyat metnini sayıya çevirme |
+| `GirisSayfasi` | Giriş formu (kullanıcı adı, şifre, buton), hata mesajı, korumalı adrese doğrudan gitme |
+| `UrunlerSayfasi` | Katalog: ürün kartları, ad/fiyat listeleri, sıralama menüsü, sepete ekle/çıkar, ürün detayına geçiş |
+| `UrunDetaySayfasi` | Tek ürün sayfası: ad, fiyat, açıklama, ürünlere dönüş |
+| `UstMenu` | Her sayfadaki ortak üst bölüm: sepet simgesi, sepet rozeti, yan menüden çıkış |
+| `SepetSayfasi` | Sepet satırları, ödemeye geçiş, alışverişe devam |
+| `OdemeBilgiSayfasi` | Teslimat formu (ad, soyad, posta kodu), devam/iptal, form hata mesajı |
+| `OdemeOzetSayfasi` | Sipariş özeti: ürün adları, satır fiyatları, ara toplam, vergi, genel toplam, siparişi bitirme |
+| `SiparisTamamSayfasi` | Teşekkür mesajı ve ürünlere dönüş |
+
+## K2.4 Bekleme (Wait) Stratejisi
+
+- Örtük bekleme (`implicitlyWait`) sıfıra ayarlandı. Tüm beklemeler `TemelSayfa` içindeki yardımcılarla
+  `WebDriverWait` (10 sn) + `ExpectedConditions` kullanılarak açıkça yapılır. Kodda `Thread.sleep` yoktur.
+- `visibilityOfElementLocated` / `visibilityOfAllElementsLocatedBy` ile her okuma öncesinde öğenin görünmesi
+  beklenir. Tıklamalardan önce `elementToBeClickable` beklenir. Bu sayede kayarak açılan yan menüdeki
+  "Logout" bağlantısı da menü tamamen açılınca tıklanır.
+- Sayfa geçişleri `urlContains` ile doğrulanır (ör. `checkout-step-two.html`).
+- Durum değişimi beklenir: sepete ekledikten sonra butonun "Remove" olması, çıkardıktan sonra yeniden
+  "Add to cart" olması beklenir. Sıralama seçildikten sonra etkin seçenek metninin değişmesi
+  `textToBe` ile beklenir. Böylece liste yeniden çizilmeden okunmaz.
+
+## K2.5 Karşılaşılan Sorunlar ve Çözümler
+
+| Sorun | Çözüm |
+|---|---|
+| Chrome, demo şifresiyle girişten sonra "parola sızıntısı" uyarı penceresi açıp sayfayı kapatabiliyor | Sürücü fabrikasında parola yöneticisi ve sızıntı kontrolü tercihleri kapatıldı |
+| Sepet ve sıralama React ile yeniden çiziliyor; tıklamadan hemen sonra okunan değer eski kalabiliyor | Tıklamadan sonra beklenen durum değişikliği (buton metni, etkin sıralama seçeneği) açıkça bekleniyor |
+| Ürün butonlarının `data-test` kimlikleri ürün adından türetiliyor | Kimlik, sayfa sınıfında tek bir metotta (`kimlik()`) üretiliyor; kart bulma ise adın görünen metnine göre XPath ile yapılıyor |
+| Sepet rozeti, sepet boşken DOM'dan tamamen kalkıyor | Rozet okuması önce sepet simgesinin görünmesini bekliyor, sonra rozet yoksa 0 dönüyor |
+| Senaryoların birbirinin sepetini görme riski (site sepeti tarayıcı deposunda tutuyor) | Her senaryo yeni bir tarayıcı açıp sonunda kapatıyor (`@After`) |
+| Başarısız senaryonun nedenini görmek | `@After` kancası ekran görüntüsünü Cucumber raporuna ekliyor ve `target/ekran-goruntuleri/` altına kaydediyor. Kancanın çalıştığı, kasıtlı olarak yanlış beklenti yazılan geçici bir senaryoyla denendi: senaryo kırmızı oldu ("expected: <7> but was: <6>") ve görüntü kaydedildi |
+
+## K2.6 Çalıştırma Sonucu
+
+`mvn test` (Chrome görünür) ve `mvn test -Pheadless` komutlarının ikisi de yerelde başarılı oldu:
+**20 senaryo koşusunun 20'si ve 94 adımın 94'ü geçti** (süre yaklaşık 37 sn). Çıktının tamamı Kısım 2
+reposunda `docs/mvn-test-ciktisi.txt`, HTML rapor `docs/cucumber-rapor.html` dosyasındadır. Aynı
+senaryolar her push'ta GitHub Actions'ta headless Chrome ile çalışır.
+
+```
+20 Scenarios (20 passed)
+94 Steps (94 passed)
+[INFO] Tests run: 20, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
+
+![Kısım 2 Cucumber raporu](img/kisim2-cucumber-rapor.png)
