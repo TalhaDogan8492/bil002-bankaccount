@@ -552,7 +552,7 @@ uyarısı bu `continue-on-error` adımına aittir ve beklenen davranıştır.
 
 ![GitHub Actions çalışması](img/ci-calisma.png)
 
-Her çalışmanın Summary sayfasına `@hata` adımının sonucu yazılır. Aşağıdaki çalışmada (#12) 61 `@hata`
+Her çalışmanın Summary sayfasına `@hata` adımının sonucu yazılır. Aşağıdaki çalışmada (#2) 61 `@hata`
 testinin 61'i de hatayı yakalayıp kırmızı oldu. Geçen `@hata` testi 0, yani kasıtlı hatalardan
 düzeltilmiş görünen yok. Bir hata kodda düzeltilirse ilgili test yeşile döner ve bu sayı artar.
 
